@@ -1,4 +1,4 @@
-name: Deploy Megatest to GitHub Pages
+name: Опубликовать сайт
 
 on:
   push:
@@ -17,18 +17,18 @@ concurrency:
 
 jobs:
   deploy:
+    runs-on: ubuntu-latest
+
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
 
-    runs-on: ubuntu-latest
-
     steps:
       - name: Скачать проект
-        uses: actions/checkout@v6
+        uses: actions/checkout@v4
 
       - name: Установить Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
@@ -36,13 +36,13 @@ jobs:
       - name: Установить зависимости
         run: npm ci
 
-      - name: Собрать проект
+      - name: Собрать сайт
         run: npm run build
 
       - name: Настроить GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Загрузить сборку
+      - name: Загрузить папку dist
         uses: actions/upload-pages-artifact@v4
         with:
           path: ./dist
