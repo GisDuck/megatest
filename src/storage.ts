@@ -64,11 +64,19 @@ export function storeTest(test: ImportedTest): StoredTest {
 export function makeAttempt(test: StoredTest, attempts: Attempt[], mode: OrderMode): Attempt {
   const direct = test.questions.map(question => question.id)
   const history = attempts.flatMap(attempt => attempt.answers)
-  const difficult = [...test.questions].sort((a, b) => {
-    const ah = history.filter(answer => answer.questionId === a.id)
-    const bh = history.filter(answer => answer.questionId === b.id)
-    const mastery = (answers: typeof history) => answers.length ? answers.filter(answer => answer.correct).length / answers.length : -1
-    return mastery(ah) - mastery(bh) || ah.length - bh.length
+  const mastery = (questionId: string) => {
+    const answers = history.filter(answer => answer.questionId === questionId)
+    return answers.length === 0 || answers.every(answer => !answer.correct) ? 0 : answers.filter(answer => answer.correct).length / answers.length
+  }
+  const groups = new Map<number, typeof test.questions>()
+  test.questions.forEach(question => groups.set(mastery(question.id), [...(groups.get(mastery(question.id)) ?? []), question]))
+  const difficult = [...groups.entries()].sort(([a], [b]) => a - b).flatMap(([score, questions]) => {
+    if (score === 0) return shuffle(questions)
+    return [...questions].sort((a, b) => {
+      const ah = history.filter(answer => answer.questionId === a.id); const bh = history.filter(answer => answer.questionId === b.id)
+      const latestA = Math.max(0, ...ah.map(answer => answer.answeredAt)); const latestB = Math.max(0, ...bh.map(answer => answer.answeredAt))
+      return ah.length - bh.length || latestA - latestB || a.id.localeCompare(b.id)
+    })
   }).map(question => question.id)
   const orders = { direct, reverse: [...direct].reverse(), random: shuffle(direct), difficult }
   return {

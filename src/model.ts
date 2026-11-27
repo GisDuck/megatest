@@ -72,8 +72,14 @@ export function parseTest(source: string): { test?: ImportedTest; errors: string
 }
 
 export const orderTitles: Record<OrderMode, string> = { direct: 'Прямой', reverse: 'Обратный', random: 'Случайный', difficult: 'Сначала сложные' }
-export const typeTitles: Record<QuestionType, string> = { single_choice: 'Один вариант', single_choice_any: 'Один из допустимых', multiple_choice: 'Несколько вариантов', text_input: 'Ввод текста', matching: 'Сопоставление' }
-export const pointsLabel = (weight: number) => `${Number.isInteger(weight) ? weight : weight.toFixed(1)} ${weight === 1 ? 'балл' : weight < 5 ? 'балла' : 'баллов'}`
+export const typeTitles: Record<QuestionType, string> = { single_choice: 'Один вариант', single_choice_any: 'Один из нескольких правильных', multiple_choice: 'Несколько вариантов', text_input: 'Текстовый ответ', matching: 'Сопоставление' }
+export const pointsLabel = (weight: number) => {
+  const value = Number.isInteger(weight) ? `${weight}` : weight.toFixed(1).replace('.', ',')
+  if (!Number.isInteger(weight)) return `${value} балла`
+  const number = Math.trunc(weight)
+  const word = number % 100 >= 11 && number % 100 <= 14 ? 'баллов' : number % 10 === 1 ? 'балл' : number % 10 >= 2 && number % 10 <= 4 ? 'балла' : 'баллов'
+  return `${value} ${word}`
+}
 
 export function checkAnswer(question: Question, payload: string): boolean {
   if (question.type === 'single_choice' || question.type === 'single_choice_any') return (question.correctOptionIds ?? []).includes(payload)
